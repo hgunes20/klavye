@@ -3,81 +3,207 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Zabıt Kâtipliği Klavye Simülatörü — Canlı Takip</title>
+  <title>Zabıt Kâtipliği Klavye Simülatörü</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { font-family: Inter, system-ui, -apple-system, sans-serif; }
+    .key-cap {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 2.6rem;
+      border-radius: 0.5rem;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: #0f172a;
+      transition: transform 60ms ease, background-color 120ms ease, border-color 120ms ease;
+      user-select: none;
+    }
+    .key-cap.active {
+      transform: translateY(1px);
+      background: #0f172a;
+      color: #ffffff;
+      border-color: #0f172a;
+    }
+    .key-cap.target {
+      background: #e0f2fe;
+      border-color: #0284c7;
+      color: #0369a1;
+    }
+    .word-ok { color: #059669; }
+    .word-err { color: #e11d48; text-decoration: underline; text-decoration-style: wavy; }
+    .word-cur { background: #fef08a; border-radius: 0.25rem; padding: 0 0.2rem; font-weight: 700; }
+  </style>
 </head>
-<body class="min-h-screen bg-slate-50 text-slate-900">
-  <div id="app" class="mx-auto max-w-5xl p-4 sm:p-6 space-y-5">
-    <header class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+<body class="min-h-screen bg-slate-100 text-slate-900">
+  <div class="mx-auto max-w-6xl p-3 sm:p-5 space-y-4">
+    <!-- Üst Başlık -->
+    <header class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
       <div>
-        <h1 class="text-lg font-bold text-slate-900">Zabıt Kâtipliği Klavye Simülatörü</h1>
-        <p class="text-xs text-slate-500">Eğitmen Paneli &amp; Merkezi Canlı Takip (Firebase Firestore)</p>
+        <h1 class="text-base sm:text-lg font-bold text-slate-900">Zabıt Kâtipliği Klavye Simülatörü</h1>
+        <p id="announcement-bar" class="text-xs text-slate-500">Sınıf Hedefi: 3 dakikada en az 90 net ve 22'nin altında atlanan kelime!</p>
       </div>
-      <div class="flex items-center gap-2">
-        <span id="cloud-sync-badge" class="rounded-lg border border-slate-200 bg-slate-100 px-2.5 py-1 font-mono text-xs font-semibold text-slate-600">Yerel Mod</span>
-        <span id="inst-student-count" class="rounded-lg bg-slate-900 px-2.5 py-1 font-mono text-xs font-semibold text-white">0 Öğrenci</span>
+      <div class="flex flex-wrap items-center gap-2">
+        <span id="session-badge" class="rounded-lg bg-slate-900 px-2.5 py-1 text-xs font-semibold text-white">Misafir Mod</span>
+        <span id="cloud-badge" class="rounded-lg border border-slate-200 bg-slate-100 px-2.5 py-1 font-mono text-xs font-semibold text-slate-600">Yerel Mod</span>
+        <button id="btn-toggle-auth" type="button" class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-50">Giriş / Panel</button>
       </div>
     </header>
 
+    <!-- Durum Mesajı -->
     <div id="banner" class="hidden rounded-xl border px-4 py-2.5 text-xs font-medium"></div>
 
-    <!-- Eğitmen Giriş Kutusu -->
-    <section id="login-card" class="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-sm space-y-3">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <h2 class="text-sm font-bold text-slate-900">Eğitmen Girişi</h2>
-        <span class="text-xs text-slate-500">Varsayılan şifre: <code class="font-mono">admin123</code></span>
+    <!-- Giriş & Eğitmen Paneli (Açılır/Kapanır) -->
+    <section id="auth-drawer" class="hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-sm space-y-4">
+      <div class="flex flex-wrap gap-2 border-b border-slate-200 pb-3">
+        <button id="tab-student" type="button" class="rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white">Öğrenci Girişi</button>
+        <button id="tab-instructor" type="button" class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700">Eğitmen Girişi</button>
+        <button id="btn-logout" type="button" class="hidden ml-auto rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700">Çıkış Yap</button>
       </div>
-      <div class="flex flex-wrap gap-2">
-        <input id="inst-pass-input" type="password" placeholder="Eğitmen şifresi" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-        <button id="btn-inst-login" type="button" class="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800">Giriş Yap</button>
-        <button id="btn-inst-logout" type="button" class="hidden rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Çıkış</button>
+
+      <!-- Öğrenci Girişi -->
+      <form id="student-login-form" class="grid grid-cols-1 gap-2 sm:grid-cols-3">
+        <input id="login-username" type="text" required placeholder="Kullanıcı adı" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+        <input id="login-password" type="password" required placeholder="Şifre" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+        <button type="submit" class="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700">Öğrenci Olarak Gir</button>
+      </form>
+
+      <!-- Eğitmen Girişi -->
+      <div id="instructor-login-box" class="hidden space-y-4">
+        <div id="inst-auth-row" class="flex flex-wrap gap-2">
+          <input id="inst-password-input" type="password" placeholder="Eğitmen şifresi (varsayılan: admin123)" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+          <button id="btn-inst-login" type="button" class="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800">Paneli Aç</button>
+        </div>
+
+        <div id="instructor-panel" class="hidden space-y-4 border-t border-slate-200 pt-4">
+          <div class="rounded-xl border border-sky-200 bg-sky-50/70 p-3 text-xs space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="font-bold text-sky-950">Firebase Canlı Takip</span>
+              <div class="flex gap-2">
+                <button id="btn-cloud-push" type="button" class="rounded-lg bg-sky-700 px-2.5 py-1 font-semibold text-white hover:bg-sky-800">Yereli Buluta Aktar</button>
+                <button id="btn-cloud-disconnect" type="button" class="rounded-lg border border-sky-300 bg-white px-2.5 py-1 font-semibold text-sky-900">Bağlantıyı Kaldır</button>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 gap-2 sm:grid-cols-3">
+              <input id="cloud-room" type="text" placeholder="Sınıf Kodu" class="rounded-lg border border-sky-200 bg-white px-2.5 py-1.5 font-mono" />
+              <textarea id="cloud-config" rows="1" placeholder="Firebase JSON config" class="sm:col-span-2 rounded-lg border border-sky-200 bg-white px-2.5 py-1.5 font-mono"></textarea>
+            </div>
+            <div class="flex justify-end">
+              <button id="btn-cloud-connect" type="button" class="rounded-lg bg-slate-900 px-3 py-1.5 font-semibold text-white">Buluta Bağlan</button>
+            </div>
+          </div>
+
+          <form id="add-student-form" class="grid grid-cols-1 gap-2 sm:grid-cols-5">
+            <input id="new-stu-name" type="text" required placeholder="Ad Soyad" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+            <input id="new-stu-user" type="text" required placeholder="Kullanıcı adı" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+            <input id="new-stu-pass" type="text" required placeholder="Şifre" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+            <select id="new-stu-layout" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
+              <option value="F">F Klavye</option>
+              <option value="Q">Q Klavye</option>
+            </select>
+            <button type="submit" class="rounded-lg bg-emerald-600 px-3 py-2 text-sm font-semibold text-white hover:bg-emerald-700">Öğrenci Ekle</button>
+          </form>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead>
+                <tr class="border-b border-slate-200 text-slate-500">
+                  <th class="py-2 pr-3">Ad Soyad</th>
+                  <th class="py-2 pr-3">Kullanıcı</th>
+                  <th class="py-2 pr-3">Şifre</th>
+                  <th class="py-2 pr-3">Düzen</th>
+                  <th class="py-2 pr-3">Son Net</th>
+                </tr>
+              </thead>
+              <tbody id="inst-students-tbody"></tbody>
+            </table>
+          </div>
+        </div>
       </div>
     </section>
 
-    <!-- Eğitmen Yönetim Paneli -->
-    <section id="instructor-panel" class="hidden rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-sm space-y-4">
-      <!-- Merkezi Canlı Takip -->
-      <div class="rounded-xl border border-sky-200 bg-sky-50/70 p-4 text-xs space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="font-bold text-sky-950 text-sm">Merkezi Canlı Takip (Tüm Cihazlardan Otomatik Senkronizasyon)</div>
-          <div class="flex items-center gap-2">
-            <button id="btn-cloud-push" type="button" class="rounded-lg bg-sky-700 px-3 py-1.5 font-semibold text-white hover:bg-sky-800">Yereli Buluta Aktar</button>
-            <button id="btn-cloud-disconnect" type="button" class="rounded-lg border border-sky-300 bg-white px-3 py-1.5 font-semibold text-sky-900 hover:bg-sky-100">Bağlantıyı Kaldır</button>
-          </div>
+    <!-- Canlı Metrikler -->
+    <section class="grid grid-cols-2 gap-3 sm:grid-cols-5">
+      <div class="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm">
+        <div class="text-[11px] font-medium text-slate-500">Kalan Süre</div>
+        <div id="stat-timer" class="mt-1 font-mono text-2xl font-bold text-slate-900">03:00</div>
+      </div>
+      <div class="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm">
+        <div class="text-[11px] font-medium text-slate-500">Net (Tahmini)</div>
+        <div id="stat-net" class="mt-1 font-mono text-2xl font-bold text-emerald-600">0</div>
+      </div>
+      <div class="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm">
+        <div class="text-[11px] font-medium text-slate-500">Doğruluk</div>
+        <div id="stat-acc" class="mt-1 font-mono text-2xl font-bold text-sky-600">100%</div>
+      </div>
+      <div class="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm">
+        <div class="text-[11px] font-medium text-slate-500">Doğru / Yanlış</div>
+        <div id="stat-dw" class="mt-1 font-mono text-2xl font-bold text-slate-900">0 / 0</div>
+      </div>
+      <div class="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm col-span-2 sm:col-span-1">
+        <div class="text-[11px] font-medium text-slate-500">Atlanan</div>
+        <div id="stat-skip" class="mt-1 font-mono text-2xl font-bold text-amber-600">0</div>
+      </div>
+    </section>
+
+    <!-- Çalışma Alanı -->
+    <section class="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-sm space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="layout-select" class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold">
+            <option value="F">F Klavye</option>
+            <option value="Q">Q Klavye</option>
+          </select>
+          <select id="text-select" class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold max-w-xs"></select>
+          <select id="duration-select" class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold">
+            <option value="180" selected>3 Dakika (Resmi)</option>
+            <option value="60">1 Dakika (Isınma)</option>
+            <option value="300">5 Dakika (Dayanıklılık)</option>
+          </select>
         </div>
-        <div class="grid grid-cols-1 gap-2 sm:grid-cols-3">
-          <input id="cloud-room-code" type="text" placeholder="Sınıf Kodu (ör. zk-ankara-2026)" class="rounded-lg border border-sky-200 bg-white px-3 py-2 font-mono" />
-          <textarea id="cloud-config-input" rows="2" placeholder='Firebase JSON config yapıştırın (apiKey, projectId...)' class="sm:col-span-2 rounded-lg border border-sky-200 bg-white px-3 py-2 font-mono"></textarea>
-        </div>
-        <div class="flex justify-end">
-          <button id="btn-cloud-connect" type="button" class="rounded-lg bg-slate-900 px-4 py-2 font-semibold text-white hover:bg-slate-800">Buluta Bağlan &amp; Canlı Dinle</button>
+        <div class="flex items-center gap-2">
+          <button id="btn-start" type="button" class="rounded-lg bg-emerald-600 px-4 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700">Başlat</button>
+          <button id="btn-reset" type="button" class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50">Sıfırla</button>
         </div>
       </div>
 
-      <!-- Öğrenci Ekleme -->
-      <form id="student-form" class="grid grid-cols-1 gap-2 sm:grid-cols-5">
-        <input id="stu-fullname" type="text" required placeholder="Ad Soyad" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-        <input id="stu-username" type="text" required placeholder="Kullanıcı adı" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-        <input id="stu-password" type="text" required placeholder="Şifre" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-        <select id="stu-layout" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
-          <option value="F">F Klavye</option>
-          <option value="Q">Q Klavye</option>
-        </select>
-        <button type="submit" class="rounded-lg bg-emerald-600 px-3 py-2 text-sm font-semibold text-white hover:bg-emerald-700">Öğrenci Ekle</button>
-      </form>
+      <!-- Hedef Metin -->
+      <div id="target-box" class="h-32 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50 p-4 text-base leading-8 tracking-wide"></div>
 
-      <!-- Öğrenci Tablosu -->
+      <!-- Yazma Kutusu -->
+      <input id="typing-input" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+        placeholder="Başlat'a basın veya doğrudan yazmaya başlayın; kelimeyi bitirmek için Boşluk'a basın..."
+        class="w-full rounded-xl border-2 border-slate-300 bg-white px-4 py-3 text-base font-medium focus:border-sky-600 focus:outline-none" />
+    </section>
+
+    <!-- Sanal Klavye -->
+    <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm space-y-2">
+      <div class="flex items-center justify-between text-xs text-slate-500">
+        <span id="keyboard-title">F Klavye Görünümü</span>
+        <span>Sıradaki harf mavi vurgulanır</span>
+      </div>
+      <div id="keyboard-rows" class="space-y-1.5"></div>
+    </section>
+
+    <!-- Son Denemeler -->
+    <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm space-y-2">
+      <h2 class="text-sm font-bold text-slate-900">Son Denemeler</h2>
       <div class="overflow-x-auto">
-        <table class="w-full text-left text-sm">
+        <table class="w-full text-left text-xs">
           <thead>
-            <tr class="border-b border-slate-200 text-xs text-slate-500">
-              <th class="py-2 pr-3">Ad Soyad</th>
+            <tr class="border-b border-slate-200 text-slate-500">
+              <th class="py-2 pr-3">Tarih</th>
               <th class="py-2 pr-3">Kullanıcı</th>
               <th class="py-2 pr-3">Düzen</th>
-              <th class="py-2 pr-3">Son Net</th>
+              <th class="py-2 pr-3">Net</th>
+              <th class="py-2 pr-3">Doğruluk</th>
+              <th class="py-2 pr-3">Atlanan</th>
             </tr>
           </thead>
-          <tbody id="student-tbody"></tbody>
+          <tbody id="history-tbody"></tbody>
         </table>
       </div>
     </section>
@@ -85,9 +211,14 @@
 
   <script>
     (function () {
-      const STORAGE_STUDENTS = 'zk_students_v1';
-      const STORAGE_CLOUD = 'zk_cloud_config_v1';
-      const DEFAULT_CONFIG = {
+      const STORAGE_KEYS = {
+        STUDENTS: 'zk_students_v1',
+        HISTORY: 'zk_history_v1',
+        CLOUD: 'zk_cloud_config_v1',
+        INST_PASS: 'zk_inst_pass'
+      };
+
+      const DEFAULT_CLOUD_CONFIG = {
         apiKey: "AIzaSyA43puKmdFacU4TENa-0QAE0OO7qzDiTII",
         authDomain: "klavye-ceaea.firebaseapp.com",
         projectId: "klavye-ceaea",
@@ -96,32 +227,101 @@
         appId: "1:197740174956:web:56c12d30d9dce544158249"
       };
 
+      const TEXT_SETS = [
+        {
+          id: 1,
+          title: 'Set 1 • Ceza Mahkemesi Duruşma Tutanağı',
+          text: 'Celse açıldı. Müşteki ve sanık müdafii huzura alındı. Kimlik tespiti yapıldı. Sanık savunmasında üzerine atılı suçlamayı kabul etmediğini beyan etti. Tanık dinlenmesine geçildi. Dosyanın incelenmesi sonucunda eksik hususların giderilmesi için duruşmanın ileri bir tarihe bırakılmasına karar verildi.'
+        },
+        {
+          id: 2,
+          title: 'Set 2 • Hukuk Mahkemesi İddia ve Savunma',
+          text: 'Davacı vekili dilekçesinde müvekkilinin alacağının tahsilini talep etmiştir. Davalı taraf ise zamanaşımı itirazında bulunarak davanın reddini istemiştir. Tarafların sunduğu belgeler incelenmiş, bilirkişi raporunun beklenmesi gerektiği değerlendirilmiştir. Gereği düşünüldü.'
+        },
+        {
+          id: 3,
+          title: 'Set 3 • İdari Yargı ve Tebligat Usulü',
+          text: 'İdari işlemin iptali istemiyle açılan davada savunma dilekçesi süresinde sunulmuştur. Tebligat parçaları dosya kapsamıyla uyumludur. İlgili kanun hükümleri gereğince taraflara ek süre verilmesine ve kararın elektronik ortamda tebliğine oybirliğiyle karar verildi.'
+        }
+      ];
+
+      const KEYBOARDS = {
+        F: [
+          ['f', 'g', 'ğ', 'ı', 'o', 'd', 'r', 'n', 'h', 'p', 'q', 'w'],
+          ['u', 'i', 'e', 'a', 'ü', 't', 'k', 'm', 'l', 'y', 'ş', 'x'],
+          ['j', 'ö', 'v', 'c', 'ç', 'z', 's', 'b', '.', ',']
+        ],
+        Q: [
+          ['q', 'w', 'e', 'r', 't', 'y', 'u', 'ı', 'o', 'p', 'ğ', 'ü'],
+          ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l', 'ş', 'i'],
+          ['z', 'x', 'c', 'v', 'b', 'n', 'm', 'ö', 'ç', '.', ',']
+        ]
+      };
+
       const el = {
+        announcementBar: document.getElementById('announcement-bar'),
+        sessionBadge: document.getElementById('session-badge'),
+        cloudBadge: document.getElementById('cloud-badge'),
         banner: document.getElementById('banner'),
-        loginCard: document.getElementById('login-card'),
-        instPassInput: document.getElementById('inst-pass-input'),
+        btnToggleAuth: document.getElementById('btn-toggle-auth'),
+        authDrawer: document.getElementById('auth-drawer'),
+        tabStudent: document.getElementById('tab-student'),
+        tabInstructor: document.getElementById('tab-instructor'),
+        btnLogout: document.getElementById('btn-logout'),
+        studentLoginForm: document.getElementById('student-login-form'),
+        loginUsername: document.getElementById('login-username'),
+        loginPassword: document.getElementById('login-password'),
+        instructorLoginBox: document.getElementById('instructor-login-box'),
+        instAuthRow: document.getElementById('inst-auth-row'),
+        instPasswordInput: document.getElementById('inst-password-input'),
         btnInstLogin: document.getElementById('btn-inst-login'),
-        btnInstLogout: document.getElementById('btn-inst-logout'),
         instructorPanel: document.getElementById('instructor-panel'),
-        cloudSyncBadge: document.getElementById('cloud-sync-badge'),
-        instStudentCount: document.getElementById('inst-student-count'),
-        cloudRoomCode: document.getElementById('cloud-room-code'),
-        cloudConfigInput: document.getElementById('cloud-config-input'),
+        cloudRoom: document.getElementById('cloud-room'),
+        cloudConfig: document.getElementById('cloud-config'),
         btnCloudConnect: document.getElementById('btn-cloud-connect'),
         btnCloudPush: document.getElementById('btn-cloud-push'),
         btnCloudDisconnect: document.getElementById('btn-cloud-disconnect'),
-        studentForm: document.getElementById('student-form'),
-        stuFullname: document.getElementById('stu-fullname'),
-        stuUsername: document.getElementById('stu-username'),
-        stuPassword: document.getElementById('stu-password'),
-        stuLayout: document.getElementById('stu-layout'),
-        studentTbody: document.getElementById('student-tbody')
+        addStudentForm: document.getElementById('add-student-form'),
+        newStuName: document.getElementById('new-stu-name'),
+        newStuUser: document.getElementById('new-stu-user'),
+        newStuPass: document.getElementById('new-stu-pass'),
+        newStuLayout: document.getElementById('new-stu-layout'),
+        instStudentsTbody: document.getElementById('inst-students-tbody'),
+        statTimer: document.getElementById('stat-timer'),
+        statNet: document.getElementById('stat-net'),
+        statAcc: document.getElementById('stat-acc'),
+        statDw: document.getElementById('stat-dw'),
+        statSkip: document.getElementById('stat-skip'),
+        layoutSelect: document.getElementById('layout-select'),
+        textSelect: document.getElementById('text-select'),
+        durationSelect: document.getElementById('duration-select'),
+        btnStart: document.getElementById('btn-start'),
+        btnReset: document.getElementById('btn-reset'),
+        targetBox: document.getElementById('target-box'),
+        typingInput: document.getElementById('typing-input'),
+        keyboardTitle: document.getElementById('keyboard-title'),
+        keyboardRows: document.getElementById('keyboard-rows'),
+        historyTbody: document.getElementById('history-tbody')
       };
 
       const state = {
-        isInstructor: false,
-        instructorPassword: localStorage.getItem('zk_inst_pass') || 'admin123',
-        students: JSON.parse(localStorage.getItem(STORAGE_STUDENTS) || '[]'),
+        layout: 'F',
+        duration: 180,
+        remaining: 180,
+        running: false,
+        timerId: null,
+        words: [],
+        currentIndex: 0,
+        correctWords: 0,
+        wrongWords: 0,
+        skippedWords: 0,
+        totalChars: 0,
+        correctChars: 0,
+        session: null,
+        instructorAuthed: false,
+        instructorPassword: localStorage.getItem(STORAGE_KEYS.INST_PASS) || 'admin123',
+        students: JSON.parse(localStorage.getItem(STORAGE_KEYS.STUDENTS) || '[]'),
+        history: JSON.parse(localStorage.getItem(STORAGE_KEYS.HISTORY) || '[]'),
         cloud: { enabled: false, roomCode: 'zk-ankara-2026', db: null, fns: null, unsubs: [] }
       };
 
@@ -143,19 +343,161 @@
           live: 'border-emerald-300 bg-emerald-50 text-emerald-800',
           err: 'border-rose-300 bg-rose-50 text-rose-800'
         };
-        el.cloudSyncBadge.className = `rounded-lg border px-2.5 py-1 font-mono text-xs font-semibold ${map[tone] || map.idle}`;
-        el.cloudSyncBadge.textContent = text;
+        el.cloudBadge.className = `rounded-lg border px-2.5 py-1 font-mono text-xs font-semibold ${map[tone] || map.idle}`;
+        el.cloudBadge.textContent = text;
       }
 
-      function renderStudents() {
-        el.instStudentCount.textContent = `${state.students.length} Öğrenci`;
-        el.studentTbody.innerHTML = state.students.map((s) => {
-          const lastRun = (s.runs && s.runs[0]) ? `${s.runs[0].net} net` : '-';
-          return `<tr class="border-b border-slate-100"><td class="py-2 pr-3 font-medium">${s.fullName}</td><td class="py-2 pr-3 font-mono text-xs">${s.username}</td><td class="py-2 pr-3">${s.layout || 'F'}</td><td class="py-2 pr-3">${lastRun}</td></tr>`;
+      function formatTime(sec) {
+        const m = String(Math.floor(sec / 60)).padStart(2, '0');
+        const s = String(sec % 60).padStart(2, '0');
+        return `${m}:${s}`;
+      }
+
+      function loadTextSet() {
+        const chosen = TEXT_SETS.find((t) => t.id === Number(el.textSelect.value)) || TEXT_SETS[0];
+        const baseWords = chosen.text.split(/\s+/);
+        state.words = [];
+        for (let i = 0; i < 4; i++) {
+          baseWords.forEach((w) => state.words.push({ text: w, status: 'pending' }));
+        }
+        state.currentIndex = 0;
+        renderTargetText();
+        renderKeyboard();
+      }
+
+      function renderTargetText() {
+        el.targetBox.innerHTML = state.words.map((w, idx) => {
+          const cls = idx === state.currentIndex ? 'word-cur' : (w.status === 'ok' ? 'word-ok' : (w.status === 'err' ? 'word-err' : ''));
+          return `<span id="w-${idx}" class="${cls}">${w.text}</span>`;
+        }).join(' ');
+        const curEl = document.getElementById(`w-${state.currentIndex}`);
+        if (curEl) curEl.scrollIntoView({ block: 'nearest' });
+      }
+
+      function renderKeyboard(activeKey) {
+        const rows = KEYBOARDS[state.layout] || KEYBOARDS.F;
+        el.keyboardTitle.textContent = `${state.layout} Klavye Görünümü`;
+        const curWord = state.words[state.currentIndex];
+        const typed = el.typingInput.value || '';
+        const nextChar = curWord && curWord.text[typed.length] ? curWord.text[typed.length].toLocaleLowerCase('tr') : '';
+
+        el.keyboardRows.innerHTML = rows.map((row) => {
+          const keys = row.map((k) => {
+            const cls = ['key-cap', 'flex-1'];
+            if (activeKey && activeKey.toLocaleLowerCase('tr') === k) cls.push('active');
+            else if (nextChar === k) cls.push('target');
+            return `<div class="${cls.join(' ')}">${k.toLocaleUpperCase('tr')}</div>`;
+          }).join('');
+          return `<div class="flex gap-1.5">${keys}</div>`;
         }).join('');
       }
 
-      function cleanupListeners() {
+      function updateStats() {
+        el.statTimer.textContent = formatTime(state.remaining);
+        const net = Math.max(0, state.correctWords - Math.floor(state.wrongWords / 4));
+        const acc = state.totalChars > 0 ? Math.round((state.correctChars / state.totalChars) * 100) : 100;
+        el.statNet.textContent = String(net);
+        el.statAcc.textContent = `${acc}%`;
+        el.statDw.textContent = `${state.correctWords} / ${state.wrongWords}`;
+        el.statSkip.textContent = String(state.skippedWords);
+      }
+
+      function startSession() {
+        if (state.running) return;
+        state.running = true;
+        el.typingInput.focus();
+        showBanner('Süre başladı! Yazmaya devam edin.', 'info');
+        state.timerId = setInterval(() => {
+          state.remaining -= 1;
+          updateStats();
+          if (state.remaining <= 0) {
+            finishSession();
+          }
+        }, 1000);
+      }
+
+      function resetSession() {
+        clearInterval(state.timerId);
+        state.timerId = null;
+        state.running = false;
+        state.duration = Number(el.durationSelect.value) || 180;
+        state.remaining = state.duration;
+        state.correctWords = 0;
+        state.wrongWords = 0;
+        state.skippedWords = 0;
+        state.totalChars = 0;
+        state.correctChars = 0;
+        el.typingInput.value = '';
+        loadTextSet();
+        updateStats();
+      }
+
+      async function finishSession() {
+        clearInterval(state.timerId);
+        state.timerId = null;
+        state.running = false;
+        const net = Math.max(0, state.correctWords - Math.floor(state.wrongWords / 4));
+        const acc = state.totalChars > 0 ? Math.round((state.correctChars / state.totalChars) * 100) : 100;
+        const entry = {
+          ts: Date.now(),
+          date: new Date().toLocaleString('tr-TR'),
+          user: state.session ? state.session.username : 'Misafir',
+          layout: state.layout,
+          net,
+          acc: `${acc}%`,
+          skipped: state.skippedWords
+        };
+        state.history.unshift(entry);
+        state.history = state.history.slice(0, 50);
+        localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(state.history));
+        renderHistory();
+
+        if (state.session && state.session.role === 'student') {
+          const stu = state.students.find((s) => s.username === state.session.username);
+          if (stu) {
+            stu.runs = stu.runs || [];
+            stu.runs.unshift(entry);
+            localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify(state.students));
+            if (state.cloud.enabled) {
+              const { doc, setDoc } = state.cloud.fns;
+              await setDoc(doc(state.cloud.db, 'artifacts', state.cloud.roomCode, 'public', 'data', 'students', stu.id), stu, { merge: true }).catch(() => {});
+            }
+          }
+        }
+        if (state.cloud.enabled) {
+          const { doc, setDoc } = state.cloud.fns;
+          await setDoc(doc(state.cloud.db, 'artifacts', state.cloud.roomCode, 'public', 'data', 'runs', `run_${Date.now()}`), entry).catch(() => {});
+        }
+        showBanner(`Deneme tamamlandı! Net: ${net}, Doğruluk: ${acc}%.`, 'success');
+      }
+
+      function renderHistory() {
+        el.historyTbody.innerHTML = state.history.map((h) => (
+          `<tr class="border-b border-slate-100">
+            <td class="py-2 pr-3">${h.date}</td>
+            <td class="py-2 pr-3 font-mono">${h.user}</td>
+            <td class="py-2 pr-3">${h.layout}</td>
+            <td class="py-2 pr-3 font-bold text-emerald-700">${h.net}</td>
+            <td class="py-2 pr-3">${h.acc}</td>
+            <td class="py-2 pr-3">${h.skipped}</td>
+          </tr>`
+        )).join('');
+      }
+
+      function renderStudentsTable() {
+        el.instStudentsTbody.innerHTML = state.students.map((s) => {
+          const last = s.runs && s.runs[0] ? `${s.runs[0].net} net` : '-';
+          return `<tr class="border-b border-slate-100">
+            <td class="py-2 pr-3 font-medium">${s.fullName}</td>
+            <td class="py-2 pr-3 font-mono">${s.username}</td>
+            <td class="py-2 pr-3 font-mono">${s.password}</td>
+            <td class="py-2 pr-3">${s.layout || 'F'}</td>
+            <td class="py-2 pr-3">${last}</td>
+          </tr>`;
+        }).join('');
+      }
+
+      function cleanupCloud() {
         (state.cloud.unsubs || []).forEach((fn) => { try { fn(); } catch (e) {} });
         state.cloud.unsubs = [];
       }
@@ -168,24 +510,30 @@
             import('https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js'),
             import('https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js')
           ]);
-
           const appName = `zk_${cleanRoom}`;
           const app = getApps().find((a) => a.name === appName) || initializeApp(configObj, appName);
           const auth = getAuth(app);
           const db = getFirestore(app);
           await signInAnonymously(auth);
-
-          cleanupListeners();
+          cleanupCloud();
           state.cloud = { enabled: true, roomCode: cleanRoom, db, fns: { collection, doc, setDoc }, unsubs: [] };
-          localStorage.setItem(STORAGE_CLOUD, JSON.stringify({ roomCode: cleanRoom, config: configObj }));
+          localStorage.setItem(STORAGE_KEYS.CLOUD, JSON.stringify({ roomCode: cleanRoom, config: configObj }));
           setCloudBadge(`Bulut Canlı: ${cleanRoom}`, 'live');
 
-          const unsub = onSnapshot(collection(db, 'artifacts', cleanRoom, 'public', 'data', 'students'), (snap) => {
+          const u1 = onSnapshot(collection(db, 'artifacts', cleanRoom, 'public', 'data', 'students'), (snap) => {
             state.students = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-            localStorage.setItem(STORAGE_STUDENTS, JSON.stringify(state.students));
-            renderStudents();
+            localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify(state.students));
+            renderStudentsTable();
           });
-          state.cloud.unsubs = [unsub];
+          const u2 = onSnapshot(collection(db, 'artifacts', cleanRoom, 'public', 'data', 'runs'), (snap) => {
+            const runs = snap.docs.map((d) => d.data()).sort((a, b) => (b.ts || 0) - (a.ts || 0)).slice(0, 50);
+            if (runs.length) {
+              state.history = runs;
+              localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(state.history));
+              renderHistory();
+            }
+          });
+          state.cloud.unsubs = [u1, u2];
           if (!silent) showBanner(`Bulut bağlantısı kuruldu (${cleanRoom}).`, 'success');
         } catch (err) {
           setCloudBadge('Bulut Hatası', 'err');
@@ -193,32 +541,58 @@
         }
       }
 
+      // Olaylar
+      el.btnToggleAuth.addEventListener('click', () => el.authDrawer.classList.toggle('hidden'));
+      el.tabStudent.addEventListener('click', () => {
+        el.studentLoginForm.classList.remove('hidden');
+        el.instructorLoginBox.classList.add('hidden');
+      });
+      el.tabInstructor.addEventListener('click', () => {
+        el.studentLoginForm.classList.add('hidden');
+        el.instructorLoginBox.classList.remove('hidden');
+      });
+      el.studentLoginForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const u = el.loginUsername.value.trim();
+        const p = el.loginPassword.value.trim();
+        const stu = state.students.find((s) => s.username === u && s.password === p);
+        if (!stu) { showBanner('Kullanıcı adı veya şifre hatalı.', 'danger'); return; }
+        state.session = { role: 'student', username: stu.username, fullName: stu.fullName };
+        state.layout = stu.layout || 'F';
+        el.layoutSelect.value = state.layout;
+        el.sessionBadge.textContent = `Öğrenci: ${stu.fullName}`;
+        el.btnLogout.classList.remove('hidden');
+        el.authDrawer.classList.add('hidden');
+        renderKeyboard();
+        showBanner(`Hoş geldin, ${stu.fullName}.`, 'success');
+      });
       el.btnInstLogin.addEventListener('click', () => {
-        if (el.instPassInput.value.trim() === state.instructorPassword) {
-          state.isInstructor = true;
+        if (el.instPasswordInput.value.trim() === state.instructorPassword) {
+          state.instructorAuthed = true;
+          state.session = { role: 'instructor', username: 'Eğitmen' };
           el.instructorPanel.classList.remove('hidden');
-          el.btnInstLogout.classList.remove('hidden');
-          showBanner('Eğitmen girişi yapıldı.', 'success');
+          el.btnLogout.classList.remove('hidden');
+          el.sessionBadge.textContent = 'Eğitmen Paneli';
+          renderStudentsTable();
+          showBanner('Eğitmen paneli açıldı.', 'success');
         } else {
-          showBanner('Hatalı şifre.', 'danger');
+          showBanner('Eğitmen şifresi hatalı.', 'danger');
         }
       });
-
-      el.btnInstLogout.addEventListener('click', () => {
-        state.isInstructor = false;
+      el.btnLogout.addEventListener('click', () => {
+        state.session = null;
+        state.instructorAuthed = false;
         el.instructorPanel.classList.add('hidden');
-        el.btnInstLogout.classList.add('hidden');
+        el.btnLogout.classList.add('hidden');
+        el.sessionBadge.textContent = 'Misafir Mod';
       });
-
       el.btnCloudConnect.addEventListener('click', () => {
         try {
-          const parsed = JSON.parse(el.cloudConfigInput.value.trim());
-          connectCloud(parsed, el.cloudRoomCode.value, false);
+          connectCloud(JSON.parse(el.cloudConfig.value.trim()), el.cloudRoom.value, false);
         } catch (e) {
           showBanner('JSON formatı geçersiz.', 'danger');
         }
       });
-
       el.btnCloudPush.addEventListener('click', async () => {
         if (!state.cloud.enabled) { showBanner('Önce buluta bağlanın.', 'warn'); return; }
         const { doc, setDoc } = state.cloud.fns;
@@ -227,42 +601,75 @@
         }
         showBanner('Öğrenciler buluta aktarıldı.', 'success');
       });
-
       el.btnCloudDisconnect.addEventListener('click', () => {
-        cleanupListeners();
+        cleanupCloud();
         state.cloud.enabled = false;
-        localStorage.removeItem(STORAGE_CLOUD);
+        localStorage.removeItem(STORAGE_KEYS.CLOUD);
         setCloudBadge('Yerel Mod', 'idle');
-        showBanner('Bağlantı kaldırıldı.', 'info');
       });
-
-      el.studentForm.addEventListener('submit', async (e) => {
+      el.addStudentForm.addEventListener('submit', async (e) => {
         e.preventDefault();
         const stu = {
           id: `stu_${Date.now()}`,
-          fullName: el.stuFullname.value.trim(),
-          username: el.stuUsername.value.trim(),
-          password: el.stuPassword.value.trim(),
-          layout: el.stuLayout.value,
+          fullName: el.newStuName.value.trim(),
+          username: el.newStuUser.value.trim(),
+          password: el.newStuPass.value.trim(),
+          layout: el.newStuLayout.value,
           runs: []
         };
         state.students.push(stu);
-        localStorage.setItem(STORAGE_STUDENTS, JSON.stringify(state.students));
-        renderStudents();
+        localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify(state.students));
+        renderStudentsTable();
         if (state.cloud.enabled) {
           const { doc, setDoc } = state.cloud.fns;
           await setDoc(doc(state.cloud.db, 'artifacts', state.cloud.roomCode, 'public', 'data', 'students', stu.id), stu, { merge: true });
         }
-        el.studentForm.reset();
+        el.addStudentForm.reset();
       });
 
-      const saved = JSON.parse(localStorage.getItem(STORAGE_CLOUD) || 'null');
-      const initialConfig = (saved && saved.config) || DEFAULT_CONFIG;
-      const initialRoom = (saved && saved.roomCode) || 'zk-ankara-2026';
-      el.cloudRoomCode.value = initialRoom;
-      el.cloudConfigInput.value = JSON.stringify(initialConfig, null, 2);
-      renderStudents();
-      connectCloud(initialConfig, initialRoom, true);
+      el.layoutSelect.addEventListener('change', () => { state.layout = el.layoutSelect.value; renderKeyboard(); });
+      el.textSelect.addEventListener('change', () => resetSession());
+      el.durationSelect.addEventListener('change', () => resetSession());
+      el.btnStart.addEventListener('click', startSession);
+      el.btnReset.addEventListener('click', resetSession);
+
+      el.typingInput.addEventListener('keydown', (e) => {
+        if (!state.running && e.key.length === 1) startSession();
+        renderKeyboard(e.key);
+        if (e.key === ' ') {
+          e.preventDefault();
+          const typed = el.typingInput.value.trim();
+          const target = state.words[state.currentIndex];
+          if (!target) return;
+          state.totalChars += target.text.length;
+          if (typed === target.text) {
+            target.status = 'ok';
+            state.correctWords += 1;
+            state.correctChars += target.text.length;
+          } else {
+            target.status = 'err';
+            state.wrongWords += 1;
+          }
+          state.currentIndex += 1;
+          el.typingInput.value = '';
+          renderTargetText();
+          renderKeyboard();
+          updateStats();
+        }
+      });
+      el.typingInput.addEventListener('keyup', () => renderKeyboard());
+      el.typingInput.addEventListener('input', () => renderKeyboard());
+
+      // Başlatma
+      el.textSelect.innerHTML = TEXT_SETS.map((t) => `<option value="${t.id}">${t.title}</option>`).join('');
+      const savedCloud = JSON.parse(localStorage.getItem(STORAGE_KEYS.CLOUD) || 'null');
+      const cfg = (savedCloud && savedCloud.config) || DEFAULT_CLOUD_CONFIG;
+      const room = (savedCloud && savedCloud.roomCode) || 'zk-ankara-2026';
+      el.cloudRoom.value = room;
+      el.cloudConfig.value = JSON.stringify(cfg, null, 2);
+      renderHistory();
+      resetSession();
+      connectCloud(cfg, room, true);
     })();
   </script>
 </body>
