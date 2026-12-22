@@ -89,7 +89,7 @@
 </head>
 <body class="min-h-screen antialiased">
   <!-- Üst Başlık Çubuğu -->
-  <header class="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
+  <header id="app-header" class="hidden sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
     <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3">
       <div class="flex items-center gap-3">
         <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-900 text-white font-semibold text-sm shadow-sm">
@@ -136,7 +136,7 @@
     </div>
   </header>
 
-  <main class="mx-auto max-w-7xl space-y-5 px-4 py-5">
+  <main id="app-main" class="hidden mx-auto max-w-7xl space-y-5 px-4 py-5">
     <!-- Bildirim Mesaj Kutusu -->
     <div id="status-banner" class="hidden rounded-xl border px-4 py-3 text-sm font-medium flex items-center justify-between gap-3">
       <span id="status-banner-text"></span>
@@ -574,11 +574,11 @@
   </div>
 
   <!-- Giriş Modalı -->
-  <div id="auth-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm">
+  <div id="auth-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/90 p-4 backdrop-blur-md">
     <div class="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl space-y-4">
       <div class="flex items-center justify-between">
         <h2 class="text-base font-bold text-slate-900">Panel Girişi</h2>
-        <button id="btn-close-auth" type="button" class="rounded-lg px-2 py-1 text-sm text-slate-500 hover:bg-slate-100">✕</button>
+        <button id="btn-close-auth" type="button" class="hidden rounded-lg px-2 py-1 text-sm text-slate-500 hover:bg-slate-100">✕</button>
       </div>
       <div class="grid grid-cols-2 rounded-xl border border-slate-200 bg-slate-100 p-0.5 text-xs font-semibold">
         <button id="tab-login-student" type="button" class="rounded-lg bg-slate-900 py-1.5 text-white">Öğrenci Girişi</button>
@@ -594,9 +594,6 @@
           <input id="auth-password" type="password" required class="w-full rounded-lg border border-slate-300 px-3 py-2 font-mono focus:border-slate-900 focus:outline-none" />
         </div>
         <button type="submit" class="w-full rounded-xl bg-slate-900 py-2.5 text-sm font-semibold text-white hover:bg-slate-800">Giriş Yap</button>
-        <button id="btn-reset-auth-cache" type="button" class="w-full rounded-lg border border-amber-300 bg-amber-50 py-2 text-[11px] font-semibold text-amber-900 hover:bg-amber-100">
-          Tarayıcı Şifre Önbelleğini Sıfırla (zk2026)
-        </button>
       </form>
     </div>
   </div>
@@ -1125,6 +1122,10 @@
         const isInst = state.session && state.session.role === 'instructor';
         const stu = state.session && state.session.role === 'student' ? state.students.find((s) => s.id === state.session.studentId) : null;
         if (isInst) {
+          $('app-header').classList.remove('hidden');
+          $('app-main').classList.remove('hidden');
+          $('auth-modal').classList.add('hidden');
+          $('auth-modal').classList.remove('flex');
           $('auth-status-badge').textContent = 'Eğitmen: Habib GÜNEŞ';
           $('auth-status-badge').classList.remove('hidden');
           $('btn-open-auth').classList.add('hidden');
@@ -1134,6 +1135,10 @@
           $('streak-badge').classList.add('hidden');
           renderInstructorTable();
         } else if (stu) {
+          $('app-header').classList.remove('hidden');
+          $('app-main').classList.remove('hidden');
+          $('auth-modal').classList.add('hidden');
+          $('auth-modal').classList.remove('flex');
           $('auth-status-badge').textContent = `Öğrenci: ${stu.fullName}`;
           $('auth-status-badge').classList.remove('hidden');
           $('btn-open-auth').classList.add('hidden');
@@ -1148,6 +1153,10 @@
           $('streak-badge').textContent = `🔥 ${runs.length} Deneme`;
           $('streak-badge').classList.remove('hidden');
         } else {
+          $('app-header').classList.add('hidden');
+          $('app-main').classList.add('hidden');
+          $('auth-modal').classList.remove('hidden');
+          $('auth-modal').classList.add('flex');
           $('auth-status-badge').classList.add('hidden');
           $('btn-open-auth').classList.remove('hidden');
           $('btn-logout').classList.add('hidden');
@@ -1303,13 +1312,6 @@
           } else showBanner('Öğrenci bilgileri hatalı.', 'danger');
         }
         $('auth-password').value = '';
-      };
-      $('btn-reset-auth-cache').onclick = () => {
-        try { localStorage.removeItem(KEYS.SETTINGS); } catch {}
-        state.instructorPassword = 'zk2026';
-        $('auth-username').value = 'habib';
-        $('auth-password').value = 'zk2026';
-        showBanner('Şifre önbelleği sıfırlandı. Kullanıcı: habib, Şifre: zk2026', 'success');
       };
       $('btn-logout').onclick = () => { state.session = null; safeWrite(KEYS.SESSION, null); syncAuthUI(); };
 
